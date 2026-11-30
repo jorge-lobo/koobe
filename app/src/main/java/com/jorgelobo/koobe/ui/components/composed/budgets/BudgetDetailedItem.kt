@@ -38,11 +38,13 @@ import com.jorgelobo.koobe.ui.components.model.budget.BudgetUiModel
 import com.jorgelobo.koobe.ui.components.model.enums.AvatarType
 import com.jorgelobo.koobe.ui.components.model.enums.BackgroundType
 import com.jorgelobo.koobe.ui.components.model.icons.IconPack
+import com.jorgelobo.koobe.ui.mappers.localizedName
 import com.jorgelobo.koobe.ui.theme.AppTheme
 import com.jorgelobo.koobe.ui.theme.KoobeTheme
 import com.jorgelobo.koobe.ui.theme.dimens.AvatarSize
 import com.jorgelobo.koobe.ui.theme.dimens.BudgetItemSize
 import com.jorgelobo.koobe.ui.theme.dimens.Spacing
+import com.jorgelobo.koobe.ui.theme.dimens.TextSize
 import com.jorgelobo.koobe.utils.date.DateUtils
 import com.jorgelobo.koobe.utils.resolvedColor
 
@@ -94,7 +96,7 @@ fun BudgetDetailedItem(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = config.model.subcategory?.name ?: "",
+                        text = config.model.subcategory?.localizedName() ?: "",
                         style = typography.text.titleMedium,
                         color = colors.textColors.textPrimary
                     )
@@ -109,7 +111,7 @@ fun BudgetDetailedItem(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
-                        modifier = Modifier.width(AvatarSize.ExtraLarge),
+                        modifier = Modifier.width(TextSize.BudgetAverageLabel),
                         verticalArrangement = Arrangement.spacedBy(Spacing.Tiny),
                         horizontalAlignment = Alignment.Start
                     ) {
