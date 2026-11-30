@@ -2,6 +2,7 @@ package com.jorgelobo.koobe.ui.screen.budgets.manager
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.jorgelobo.koobe.domain.model.constants.enums.PeriodType
 import com.jorgelobo.koobe.domain.model.constants.enums.TransactionType
 import com.jorgelobo.koobe.domain.model.settings.DefaultUserSettings
 import com.jorgelobo.koobe.domain.settings.GetUserSettingsUseCase
@@ -132,7 +133,15 @@ class BudgetManagerViewModel @Inject constructor(
                 .collect { periodicBudgets ->
                     updateState {
                         copy(
-                            periodicBudgets = periodicBudgets,
+                            periodicBudgets = periodicBudgets.map { newPeriod ->
+                                newPeriod.copy(
+                                    isExpanded = this.periodicBudgets
+                                        .firstOrNull {
+                                            it.periodType == newPeriod.periodType
+                                        }
+                                        ?.isExpanded ?: false
+                                )
+                            },
                             isLoading = false,
                             errorMessage = null
                         )
@@ -154,6 +163,22 @@ class BudgetManagerViewModel @Inject constructor(
             )
         )
         navigateTo(route)
+    }
+
+    fun onPeriodExpandToggle(periodType: PeriodType) {
+        _uiState.update { state ->
+            state.copy(
+                periodicBudgets = state.periodicBudgets.map { periodicBudget ->
+                    if (periodicBudget.periodType == periodType) {
+                        periodicBudget.copy(
+                            isExpanded = !periodicBudget.isExpanded
+                        )
+                    } else {
+                        periodicBudget
+                    }
+                }
+            )
+        }
     }
 
     private fun navigateTo(route: String) {
