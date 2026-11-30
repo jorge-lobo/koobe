@@ -11,6 +11,7 @@ import com.jorgelobo.koobe.domain.usecase.category.GetAllCategoriesUseCase
 import com.jorgelobo.koobe.domain.usecase.subcategory.GetAllSubcategoriesUseCase
 import com.jorgelobo.koobe.ui.components.model.budget.BudgetUiModel
 import com.jorgelobo.koobe.ui.navigation.Route
+import com.jorgelobo.koobe.ui.screen.budgets.editor.BudgetEditorConfig
 import com.jorgelobo.koobe.ui.screen.budgets.manager.model.PeriodicBudgetsUiModel
 import com.jorgelobo.koobe.ui.screen.categories.selector.CategorySelectorConfig
 import com.jorgelobo.koobe.ui.screen.categories.selector.CategorySelectorMode
@@ -161,6 +162,13 @@ class BudgetManagerViewModel @Inject constructor(
                 target = CategorySelectorTarget.BUDGET_EDITOR,
                 initialTransactionType = TransactionType.EXPENSE
             )
+        )
+        navigateTo(route)
+    }
+
+    fun onBudgetItemClick(item: BudgetUiModel) {
+        val route = Route.BudgetEditor.create(
+            BudgetEditorConfig.Edit(budgetId = item.budget.id)
         )
         navigateTo(route)
     }

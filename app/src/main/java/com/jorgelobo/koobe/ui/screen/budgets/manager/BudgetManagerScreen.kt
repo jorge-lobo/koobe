@@ -66,7 +66,7 @@ fun BudgetManagerScreen(
             modifier = Modifier.padding(padding),
             state = uiState,
             onExpandToggle = viewModel::onPeriodExpandToggle,
-            onBudgetClick = {},
+            onBudgetClick = viewModel::onBudgetItemClick,
             onAddBudgetClick = viewModel::onAddBudgetClick
         )
     }
