@@ -337,6 +337,93 @@ class BudgetManagerViewModelTest {
         }
     }
 
+    @Test
+    fun `onPeriodExpandToggle toggles specified period expansion`() = runTest {
+        stubFlows(
+            budgets = listOf(
+                fakeBudget1(),
+                fakeBudget3()
+            ),
+            categories = listOf(fakeCategory())
+        )
+
+        val viewModel = createViewModel()
+
+        runCurrent()
+        val initialState = viewModel.uiState.value
+
+        assertFalse(
+            initialState.periodicBudgets
+                .first { it.periodType == PeriodType.MONTHLY }
+                .isExpanded
+        )
+
+        assertFalse(
+            initialState.periodicBudgets
+                .first { it.periodType == PeriodType.WEEKLY }
+                .isExpanded
+        )
+
+        viewModel.onPeriodExpandToggle(PeriodType.MONTHLY)
+
+        val updatedState = viewModel.uiState.value
+
+        assertTrue(
+            updatedState.periodicBudgets
+                .first { it.periodType == PeriodType.MONTHLY }
+                .isExpanded
+        )
+
+        assertFalse(
+            updatedState.periodicBudgets
+                .first { it.periodType == PeriodType.WEEKLY }
+                .isExpanded
+        )
+    }
+
+    @Test
+    fun `preserves period expansion state when budgets update`() = runTest {
+        val budgetsFlow = MutableStateFlow(
+            listOf(fakeBudget1())
+        )
+
+        every { getActiveBudgets(any()) } returns budgetsFlow
+        every { getAllCategories() } returns flowOf(listOf(fakeCategory()))
+        every { getAllSubcategories() } returns flowOf(emptyList())
+        every { getUserSettings() } returns flowOf(DefaultUserSettings)
+
+        val viewModel = createViewModel()
+
+        runCurrent()
+
+        // Expand the existing monthly section.
+        viewModel.onPeriodExpandToggle(PeriodType.MONTHLY)
+
+        assertTrue(
+            viewModel.uiState.value.periodicBudgets
+                .single()
+                .isExpanded
+        )
+
+        // Emit updated budgets, introducing a new weekly section.
+        budgetsFlow.value = listOf(
+            fakeBudget1(),
+            fakeBudget3()
+        )
+
+        runCurrent()
+        val updatedBudgets = viewModel.uiState.value.periodicBudgets
+
+        val monthly = updatedBudgets.first { it.periodType == PeriodType.MONTHLY }
+        val weekly = updatedBudgets.first { it.periodType == PeriodType.WEEKLY }
+
+        // Existing section preserves its expansion state.
+        assertTrue(monthly.isExpanded)
+
+        // Newly introduced section starts collapsed.
+        assertFalse(weekly.isExpanded)
+    }
+
     private fun createViewModel(): BudgetManagerViewModel {
         return BudgetManagerViewModel(
             getActiveBudgets = getActiveBudgets,
