@@ -18,6 +18,16 @@ import com.jorgelobo.koobe.ui.components.composed.navigation.BottomNavigationDef
 import com.jorgelobo.koobe.ui.components.model.icons.IconPack
 import com.jorgelobo.koobe.ui.theme.AppTheme
 
+/**
+ * Displays the Budget Manager screen, providing budget overview and management actions.
+ *
+ * Collects the UI state from [BudgetManagerViewModel] and delegates navigation events and
+ * user interactions to the ViewModel. It also configures the app bar and bottom navigation bar.
+ *
+ * @param navController Navigation controller used to handle screen navigation effects.
+ * @param config Configuration providing the current route and bottom navigation callback.
+ * @param viewModel ViewModel responsible for managing the screen state and user interactions.
+ */
 @Composable
 fun BudgetManagerScreen(
     navController: NavController,
@@ -65,8 +75,8 @@ fun BudgetManagerScreen(
         BudgetManagerScreenUI(
             modifier = Modifier.padding(padding),
             state = uiState,
-            onExpandToggle = {},
-            onBudgetClick = {},
+            onExpandToggle = viewModel::onPeriodExpandToggle,
+            onBudgetClick = viewModel::onBudgetItemClick,
             onAddBudgetClick = viewModel::onAddBudgetClick
         )
     }
