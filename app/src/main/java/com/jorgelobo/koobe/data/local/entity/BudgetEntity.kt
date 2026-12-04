@@ -30,6 +30,7 @@ data class BudgetEntity(
     val subcategoryId: Int,
     val period: PeriodType,
     val periodStartDate: Date,
+    val currentPeriodStartDate: Date,
     val isActive: Boolean,
     val repeat: Boolean = false,
     val limitAmount: Double,
