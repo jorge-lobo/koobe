@@ -19,6 +19,7 @@ internal fun fakeBudget(
     subcategoryId: Int = 10,
     period: PeriodType = PeriodType.MONTHLY,
     periodStartDate: Date = createDate(2026, Calendar.NOVEMBER, 1),
+    currentPeriodStartDate: Date = periodStartDate,
     isActive: Boolean = true,
     repeat: Boolean = false,
     limitAmount: Double = 100.0
@@ -28,6 +29,7 @@ internal fun fakeBudget(
     subcategoryId = subcategoryId,
     period = period,
     periodStartDate = periodStartDate,
+    currentPeriodStartDate = currentPeriodStartDate,
     isActive = isActive,
     repeat = repeat,
     limitAmount = limitAmount,

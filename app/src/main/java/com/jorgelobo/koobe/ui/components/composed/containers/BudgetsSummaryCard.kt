@@ -91,6 +91,8 @@ fun BudgetsSummaryCardPreview() {
 }
 
 fun sampleBudgetUiModels(): List<BudgetUiModel> {
+    val currentDate = DateUtils.currentDate
+
     val categoryFood = Category(
         id = 1,
         name = "Dining",
@@ -111,7 +113,8 @@ fun sampleBudgetUiModels(): List<BudgetUiModel> {
         categoryId = 1,
         subcategoryId = 11,
         period = PeriodType.MONTHLY,
-        periodStartDate = DateUtils.currentDate,
+        periodStartDate = currentDate,
+        currentPeriodStartDate = currentDate,
         isActive = true,
         repeat = true,
         limitAmount = 200.0,

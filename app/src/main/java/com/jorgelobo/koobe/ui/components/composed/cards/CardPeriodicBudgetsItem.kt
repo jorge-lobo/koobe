@@ -182,13 +182,16 @@ fun PreviewCardPeriodicBudgetsItem() {
                 .padding(Spacing.Medium),
             verticalArrangement = Arrangement.spacedBy(Spacing.Medium)
         ) {
+            val currentDate = DateUtils.currentDate
+
             val budgets = listOf(
                 Budget(
                     id = 1,
                     categoryId = 1,
                     subcategoryId = 1,
                     period = PeriodType.MONTHLY,
-                    periodStartDate = DateUtils.currentDate,
+                    periodStartDate = currentDate,
+                    currentPeriodStartDate = currentDate,
                     isActive = true,
                     repeat = false,
                     limitAmount = 200.0,
@@ -201,7 +204,8 @@ fun PreviewCardPeriodicBudgetsItem() {
                     categoryId = 1,
                     subcategoryId = 2,
                     period = PeriodType.MONTHLY,
-                    periodStartDate = DateUtils.currentDate,
+                    periodStartDate = currentDate,
+                    currentPeriodStartDate = currentDate,
                     isActive = true,
                     repeat = false,
                     limitAmount = 300.0,

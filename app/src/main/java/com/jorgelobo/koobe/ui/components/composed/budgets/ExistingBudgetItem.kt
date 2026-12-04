@@ -148,12 +148,15 @@ fun PreviewExistingBudgetItem() {
                 .padding(Spacing.Medium),
             verticalArrangement = Arrangement.spacedBy(Spacing.Medium)
         ) {
+            val currentDate = DateUtils.currentDate
+
             val budget = Budget(
                 id = 1,
                 categoryId = 1,
                 subcategoryId = 1,
                 period = PeriodType.MONTHLY,
-                periodStartDate = DateUtils.currentDate,
+                periodStartDate = currentDate,
+                currentPeriodStartDate = currentDate,
                 isActive = true,
                 repeat = false,
                 limitAmount = 200.0,

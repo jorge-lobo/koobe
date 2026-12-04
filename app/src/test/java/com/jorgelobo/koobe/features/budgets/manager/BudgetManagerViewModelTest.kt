@@ -53,6 +53,8 @@ class BudgetManagerViewModelTest {
     private val getAllSubcategories = mockk<GetAllSubcategoriesUseCase>()
     private val getUserSettings = mockk<GetUserSettingsUseCase>()
 
+    private val currentDate = DateUtils.currentDate
+
     @Before
     fun setup() {
         Dispatchers.setMain(testDispatcher)
@@ -458,7 +460,8 @@ class BudgetManagerViewModelTest {
         categoryId = categoryId,
         subcategoryId = subcategoryId,
         period = period,
-        periodStartDate = DateUtils.currentDate,
+        periodStartDate = currentDate,
+        currentPeriodStartDate = currentDate,
         isActive = true,
         repeat = false,
         limitAmount = limitAmount,
@@ -486,7 +489,8 @@ class BudgetManagerViewModelTest {
         id = 1,
         categoryId = 1,
         period = PeriodType.MONTHLY,
-        periodStartDate = DateUtils.currentDate,
+        periodStartDate = currentDate,
+        currentPeriodStartDate = currentDate,
         isActive = true,
         limitAmount = 500.0,
         spentAmount = 200.0,
@@ -500,7 +504,8 @@ class BudgetManagerViewModelTest {
         id = 2,
         categoryId = 1,
         period = PeriodType.MONTHLY,
-        periodStartDate = DateUtils.currentDate,
+        periodStartDate = currentDate,
+        currentPeriodStartDate = currentDate,
         isActive = true,
         limitAmount = 300.0,
         spentAmount = 100.0,
@@ -514,7 +519,8 @@ class BudgetManagerViewModelTest {
         id = 3,
         categoryId = 1,
         period = PeriodType.WEEKLY,
-        periodStartDate = DateUtils.currentDate,
+        periodStartDate = currentDate,
+        currentPeriodStartDate = currentDate,
         isActive = true,
         limitAmount = 100.0,
         spentAmount = 40.0,
