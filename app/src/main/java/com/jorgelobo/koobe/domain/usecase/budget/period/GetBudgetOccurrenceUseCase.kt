@@ -49,10 +49,9 @@ class GetBudgetOccurrenceUseCase @Inject constructor(
             startOfWeek = startOfWeek
         )
 
-        require(!occurrence.startDate.before(budget.periodStartDate)) {
-            "The calculated occurrence cannot be before the budget start date."
-        }
-
-        return occurrence
+        return BudgetPeriod(
+            startDate = maxOf(occurrence.startDate, budget.periodStartDate),
+            endDate = occurrence.endDate
+        )
     }
 }
