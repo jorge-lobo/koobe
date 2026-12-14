@@ -39,4 +39,7 @@ interface BudgetDao {
 
     @Query("SELECT * FROM budgets WHERE period = :period")
     fun getByPeriod(period: PeriodType): Flow<List<BudgetEntity>>
+
+    @Query("SELECT * FROM budgets WHERE subcategoryId = :subcategoryId")
+    suspend fun getBySubcategoryIdOnce(subcategoryId: Int): List<BudgetEntity>
 }

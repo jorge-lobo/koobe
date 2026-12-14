@@ -13,4 +13,5 @@ interface BudgetRepository {
     suspend fun insertBudget(budget: Budget)
     suspend fun updateBudget(budget: Budget)
     suspend fun deleteBudget(budget: Budget)
+    suspend fun getBudgetsBySubcategoryIdOnce(subcategoryId: Int): List<Budget>
 }
