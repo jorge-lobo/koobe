@@ -89,4 +89,15 @@ class TransactionRepositoryImpl @Inject constructor(
             newSubcategoryId
         )
     }
+
+    override suspend fun getTransactionsBySubcategoryIdAndDateRange(
+        subcategoryId: Int,
+        startDate: Long,
+        endDate: Long
+    ): List<Transaction> =
+        dao.getBySubcategoryIdAndDateRange(
+            subcategoryId = subcategoryId,
+            startDate = startDate,
+            endDate = endDate
+        ).map { it.toDomain() }
 }

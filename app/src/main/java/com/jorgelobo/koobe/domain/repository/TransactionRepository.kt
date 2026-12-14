@@ -35,4 +35,10 @@ interface TransactionRepository {
         newCategoryId: Int,
         newSubcategoryId: Int
     )
+
+    suspend fun getTransactionsBySubcategoryIdAndDateRange(
+        subcategoryId: Int,
+        startDate: Long,
+        endDate: Long
+    ): List<Transaction>
 }
