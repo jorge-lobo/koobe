@@ -100,4 +100,14 @@ class TransactionRepositoryImpl @Inject constructor(
             startDate = startDate,
             endDate = endDate
         ).map { it.toDomain() }
+
+    override suspend fun getTransactionsBySubcategoryIdOnce(
+        subcategoryId: Int
+    ): List<Transaction> =
+        dao.getBySubcategoryIdOnce(subcategoryId).map { it.toDomain() }
+
+    override suspend fun getTransactionsByCategoryId(
+        categoryId: Int
+    ): List<Transaction> =
+        dao.getByCategoryId(categoryId).map { it.toDomain() }
 }

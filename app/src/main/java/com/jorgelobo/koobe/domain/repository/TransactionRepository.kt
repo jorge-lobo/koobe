@@ -41,4 +41,12 @@ interface TransactionRepository {
         startDate: Long,
         endDate: Long
     ): List<Transaction>
+
+    suspend fun getTransactionsBySubcategoryIdOnce(
+        subcategoryId: Int
+    ): List<Transaction>
+
+    suspend fun getTransactionsByCategoryId(
+        categoryId: Int
+    ): List<Transaction>
 }
