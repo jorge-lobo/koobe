@@ -1,33 +1,38 @@
 package com.jorgelobo.koobe.domain.usecase.category
 
-import androidx.room.withTransaction
-import com.jorgelobo.koobe.domain.model.constants.enums.TransactionType
-import com.jorgelobo.koobe.data.local.KoobeDatabase
 import com.jorgelobo.koobe.domain.model.category.Category
+import com.jorgelobo.koobe.domain.model.constants.enums.TransactionType
 import com.jorgelobo.koobe.domain.model.transaction.toPlaceholderIds
 import com.jorgelobo.koobe.domain.repository.CategoryRepository
 import com.jorgelobo.koobe.domain.repository.TransactionRepository
+import com.jorgelobo.koobe.domain.repository.TransactionRunner
+import com.jorgelobo.koobe.domain.usecase.budget.AdjustBudgetSpendingUseCase
 import javax.inject.Inject
 
 /**
- * Deletes a category and reassigns its transactions to the placeholder category for the
- * corresponding [TransactionType].
+ * Deletes a category and reassigns its transactions to the fallback category and subcategory
+ * associated with the category's [TransactionType].
  *
- * Runs inside a database transaction.
+ * Before reassignment, adjusts budget spending for each affected transaction, removing its
+ * contribution from the previous subcategory and applying it to the fallback subcategory.
+ *
+ * The operation runs within a transaction to ensure consistency across budget adjustments,
+ * transaction reassignment, and category deletion.
  *
  * @throws IllegalStateException if the category no longer exists.
- * @throws IllegalArgumentException if the category is the fallback and cannot be deleted.
+ * @throws IllegalArgumentException if the category is the fallback category.
  */
 class DeleteCategoryWithReassignUseCase @Inject constructor(
     private val categoryRepository: CategoryRepository,
     private val transactionRepository: TransactionRepository,
     private val deleteCategory: DeleteCategoryUseCase,
-    private val database: KoobeDatabase
+    private val adjustBudgetSpending: AdjustBudgetSpendingUseCase,
+    private val transactionRunner: TransactionRunner
 ) {
 
     suspend operator fun invoke(category: Category) {
 
-        database.withTransaction {
+        transactionRunner.withTransaction {
 
             val currentCategory = categoryRepository.getCategoryById(category.id)
                 ?: error("Category not found")
@@ -36,6 +41,19 @@ class DeleteCategoryWithReassignUseCase @Inject constructor(
 
             require(currentCategory.id != newCategoryId) {
                 "Cannot delete fallback category"
+            }
+
+            val transactions =
+                transactionRepository.getTransactionsByCategoryId(currentCategory.id)
+
+            transactions.forEach { transaction ->
+                adjustBudgetSpending(
+                    previousTransaction = transaction,
+                    newTransaction = transaction.copy(
+                        categoryId = newCategoryId,
+                        subcategoryId = newSubcategoryId
+                    )
+                )
             }
 
             transactionRepository.reassignCategoryAndSubcategory(
