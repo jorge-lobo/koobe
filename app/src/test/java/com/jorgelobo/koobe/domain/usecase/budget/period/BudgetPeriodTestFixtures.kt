@@ -22,7 +22,8 @@ internal fun fakeBudget(
     currentPeriodStartDate: Date = periodStartDate,
     isActive: Boolean = true,
     repeat: Boolean = false,
-    limitAmount: Double = 100.0
+    limitAmount: Double = 100.0,
+    spentAmount: Double = 0.0
 ) = Budget(
     id = id,
     categoryId = 1,
@@ -33,7 +34,7 @@ internal fun fakeBudget(
     isActive = isActive,
     repeat = repeat,
     limitAmount = limitAmount,
-    spentAmount = 0.0,
+    spentAmount = spentAmount,
     projectedAmount = 0.0,
     dailyAverage = 0.0
 )
