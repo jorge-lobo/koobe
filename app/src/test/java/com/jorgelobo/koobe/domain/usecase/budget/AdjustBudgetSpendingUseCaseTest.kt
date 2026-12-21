@@ -14,7 +14,9 @@ import com.jorgelobo.koobe.domain.model.transaction.Transaction
 import com.jorgelobo.koobe.domain.repository.BudgetRepository
 import com.jorgelobo.koobe.domain.settings.GetUserSettingsUseCase
 import com.jorgelobo.koobe.domain.usecase.budget.period.GetBudgetOccurrenceUseCase
+import com.jorgelobo.koobe.domain.usecase.budget.period.GetBudgetPeriodUseCase
 import com.jorgelobo.koobe.domain.usecase.budget.period.IsBudgetActiveUseCase
+import com.jorgelobo.koobe.utils.date.DateUtils
 import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -35,11 +37,18 @@ class AdjustBudgetSpendingUseCaseTest {
     private val updateBudget = mockk<UpdateBudgetUseCase>()
     private val isBudgetActive = mockk<IsBudgetActiveUseCase>()
     private val getBudgetOccurrence = mockk<GetBudgetOccurrenceUseCase>()
+    private val getBudgetPeriod = mockk<GetBudgetPeriodUseCase>()
+    private val calculateBudgetMetrics = mockk<CalculateBudgetMetricsUseCase>()
     private val getUserSettings = mockk<GetUserSettingsUseCase>()
 
     private lateinit var useCase: AdjustBudgetSpendingUseCase
 
-    private val transactionDate = date(2026, Calendar.DECEMBER, 15)
+    private val currentDate = DateUtils.currentDate
+    private val transactionDate = currentDate.addDays(-1)
+
+    private val currentPeriodStart = currentDate.startOfMonth()
+    private val nextPeriodStart = currentPeriodStart.addMonths(1)
+    private val previousPeriodStart = currentPeriodStart.addMonths(-1)
 
     private val userSettings = UserSettings(
         theme = ThemeOption.SYSTEM,
@@ -56,6 +65,8 @@ class AdjustBudgetSpendingUseCaseTest {
             updateBudget = updateBudget,
             isBudgetActive = isBudgetActive,
             getBudgetOccurrence = getBudgetOccurrence,
+            getBudgetPeriod = getBudgetPeriod,
+            calculateBudgetMetrics = calculateBudgetMetrics,
             getUserSettings = getUserSettings
         )
 
@@ -66,6 +77,20 @@ class AdjustBudgetSpendingUseCaseTest {
         every {
             isBudgetActive(any(), any(), any())
         } returns true
+
+        every {
+            calculateBudgetMetrics(any(), any(), any())
+        } answers {
+            firstArg<Budget>()
+        }
+
+        // Default to an expired period so tracking tests do not depend on metric calculations.
+        every {
+            getBudgetPeriod(any(), any(), any())
+        } returns BudgetPeriod(
+            startDate = previousPeriodStart,
+            endDate = currentPeriodStart
+        )
 
         coEvery {
             budgetRepository.getBudgetsBySubcategoryIdOnce(any())
@@ -78,9 +103,7 @@ class AdjustBudgetSpendingUseCaseTest {
 
     @Test
     fun `should not track income transactions`() = runTest {
-        val transaction = transaction(
-            type = TransactionType.INCOME
-        )
+        val transaction = transaction(type = TransactionType.INCOME)
 
         useCase(newTransaction = transaction)
 
@@ -90,14 +113,16 @@ class AdjustBudgetSpendingUseCaseTest {
 
         coVerify(exactly = 0) {
             updateBudget(any())
+        }
+
+        verify(exactly = 0) {
+            calculateBudgetMetrics(any(), any(), any())
         }
     }
 
     @Test
     fun `should not track transactions without subcategory`() = runTest {
-        val transaction = transaction(
-            subcategoryId = null
-        )
+        val transaction = transaction(subcategoryId = null)
 
         useCase(newTransaction = transaction)
 
@@ -107,6 +132,10 @@ class AdjustBudgetSpendingUseCaseTest {
 
         coVerify(exactly = 0) {
             updateBudget(any())
+        }
+
+        verify(exactly = 0) {
+            calculateBudgetMetrics(any(), any(), any())
         }
     }
 
@@ -134,13 +163,11 @@ class AdjustBudgetSpendingUseCaseTest {
             period = PeriodType.DAILY,
             spentAmount = 10.0
         )
-
         val weeklyBudget = budget(
             id = 2,
             period = PeriodType.WEEKLY,
             spentAmount = 30.0
         )
-
         val monthlyBudget = budget(
             id = 3,
             period = PeriodType.MONTHLY,
@@ -156,11 +183,9 @@ class AdjustBudgetSpendingUseCaseTest {
         coVerify(exactly = 1) {
             updateBudget(dailyBudget.copy(spentAmount = 35.0))
         }
-
         coVerify(exactly = 1) {
             updateBudget(weeklyBudget.copy(spentAmount = 55.0))
         }
-
         coVerify(exactly = 1) {
             updateBudget(monthlyBudget.copy(spentAmount = 125.0))
         }
@@ -180,11 +205,7 @@ class AdjustBudgetSpendingUseCaseTest {
         } returns listOf(budget)
 
         every {
-            isBudgetActive(
-                budget,
-                transaction.date,
-                userSettings.startOfWeek
-            )
+            isBudgetActive(budget, transaction.date, userSettings.startOfWeek)
         } returns false
 
         useCase(newTransaction = transaction)
@@ -198,20 +219,13 @@ class AdjustBudgetSpendingUseCaseTest {
     fun `should ignore recurring budget when transaction belongs to previous occurrence`() =
         runTest {
             val transaction = transaction()
-
-            val currentPeriodStart = date(
-                2026,
-                Calendar.DECEMBER,
-                1
-            )
-
             val budget = budget(
                 repeat = true,
                 currentPeriodStartDate = currentPeriodStart
             )
 
             val previousOccurrence = BudgetPeriod(
-                startDate = date(2026, Calendar.NOVEMBER, 1),
+                startDate = previousPeriodStart,
                 endDate = currentPeriodStart
             )
 
@@ -247,21 +261,17 @@ class AdjustBudgetSpendingUseCaseTest {
         runTest {
             val transaction = transaction(amount = 20.0)
 
-            val currentPeriodStart = date(
-                2026,
-                Calendar.DECEMBER,
-                1
-            )
-
             val budget = budget(
                 repeat = true,
                 spentAmount = 50.0,
                 currentPeriodStartDate = currentPeriodStart
             )
 
+            val updatedBudget = budget.copy(spentAmount = 70.0)
+
             val currentOccurrence = BudgetPeriod(
                 startDate = currentPeriodStart,
-                endDate = date(2027, Calendar.JANUARY, 1)
+                endDate = nextPeriodStart
             )
 
             coEvery {
@@ -276,40 +286,63 @@ class AdjustBudgetSpendingUseCaseTest {
                 )
             } returns currentOccurrence
 
+            every {
+                getBudgetOccurrence(
+                    budget,
+                    match { DateUtils.isSameDay(it, currentDate) },
+                    userSettings.startOfWeek
+                )
+            } returns currentOccurrence
+
+            every {
+                getBudgetOccurrence(
+                    updatedBudget,
+                    match { DateUtils.isSameDay(it, currentDate) },
+                    userSettings.startOfWeek
+                )
+            } returns currentOccurrence
+
             useCase(newTransaction = transaction)
 
             coVerify(exactly = 1) {
                 updateBudget(budget.copy(spentAmount = 70.0))
             }
-        }
 
-    @Test
-    fun `should update non recurring budget without calculating occurrence`() =
-        runTest {
-            val transaction = transaction()
-            val budget = budget(
-                repeat = false,
-                spentAmount = 50.0
-            )
-
-            coEvery {
-                budgetRepository.getBudgetsBySubcategoryIdOnce(SUBCATEGORY_ID)
-            } returns listOf(budget)
-
-            useCase(newTransaction = transaction)
-
-            verify(exactly = 0) {
-                getBudgetOccurrence(any(), any(), any())
-            }
-
-            coVerify(exactly = 1) {
-                updateBudget(
-                    budget.copy(
-                        spentAmount = budget.spentAmount + transaction.amount
-                    )
+            verify(exactly = 1) {
+                calculateBudgetMetrics(
+                    budget.copy(spentAmount = 70.0),
+                    currentOccurrence,
+                    any()
                 )
             }
         }
+
+    @Test
+    fun `should update non recurring budget without calculating occurrence`() = runTest {
+        val transaction = transaction()
+        val budget = budget(
+            repeat = false,
+            spentAmount = 50.0
+        )
+
+        coEvery {
+            budgetRepository.getBudgetsBySubcategoryIdOnce(SUBCATEGORY_ID)
+        } returns listOf(budget)
+
+        useCase(newTransaction = transaction)
+
+        verify(exactly = 0) {
+            getBudgetOccurrence(any(), any(), any())
+        }
+
+        coVerify(exactly = 1) {
+            updateBudget(
+                budget.copy(
+                    spentAmount = budget.spentAmount + transaction.amount
+                )
+            )
+        }
+    }
 
     @Test
     fun `should reverse previous transaction contribution`() = runTest {
@@ -332,7 +365,6 @@ class AdjustBudgetSpendingUseCaseTest {
         runTest {
             val previousTransaction = transaction(amount = 20.0)
             val newTransaction = transaction(amount = 35.0)
-
             val budget = budget(spentAmount = 50.0)
 
             coEvery {
@@ -361,7 +393,6 @@ class AdjustBudgetSpendingUseCaseTest {
     fun `should not update budget when net adjustment is zero`() = runTest {
         val previousTransaction = transaction(amount = 25.0)
         val newTransaction = transaction(amount = 25.0)
-
         val budget = budget(spentAmount = 50.0)
 
         coEvery {
@@ -375,6 +406,66 @@ class AdjustBudgetSpendingUseCaseTest {
 
         coVerify(exactly = 0) {
             updateBudget(any())
+        }
+
+        verify(exactly = 0) {
+            calculateBudgetMetrics(any(), any(), any())
+        }
+    }
+
+    @Test
+    fun `should recalculate and persist budget metrics`() = runTest {
+        val transaction = transaction(amount = 20.0)
+
+        val budget = budget(
+            period = PeriodType.MONTHLY,
+            spentAmount = 50.0,
+            periodStartDate = currentPeriodStart
+        )
+
+        val currentPeriod = BudgetPeriod(
+            startDate = currentPeriodStart,
+            endDate = nextPeriodStart
+        )
+
+        val updatedBudget = budget.copy(
+            spentAmount = 70.0,
+            dailyAverage = 10.0,
+            projectedAmount = 80.0
+        )
+
+        coEvery {
+            budgetRepository.getBudgetsBySubcategoryIdOnce(SUBCATEGORY_ID)
+        } returns listOf(budget)
+
+        every {
+            getBudgetPeriod(
+                budget.periodStartDate,
+                budget.period,
+                userSettings.startOfWeek
+            )
+        } returns currentPeriod
+
+        every {
+            calculateBudgetMetrics(
+                budget.copy(spentAmount = 70.0),
+                currentPeriod,
+                any()
+            )
+        } returns updatedBudget
+
+        useCase(newTransaction = transaction)
+
+        verify(exactly = 1) {
+            calculateBudgetMetrics(
+                budget = budget.copy(spentAmount = 70.0),
+                period = currentPeriod,
+                currentDate = match { DateUtils.isSameDay(it, currentDate) }
+            )
+        }
+
+        coVerify(exactly = 1) {
+            updateBudget(updatedBudget)
         }
     }
 
@@ -399,17 +490,14 @@ class AdjustBudgetSpendingUseCaseTest {
         period: PeriodType = PeriodType.MONTHLY,
         repeat: Boolean = false,
         spentAmount: Double = 0.0,
-        currentPeriodStartDate: Date = date(
-            2026,
-            Calendar.DECEMBER,
-            1
-        )
+        periodStartDate: Date = currentPeriodStart,
+        currentPeriodStartDate: Date = currentPeriodStart
     ) = Budget(
         id = id,
         categoryId = CATEGORY_ID,
         subcategoryId = SUBCATEGORY_ID,
         period = period,
-        periodStartDate = date(2026, Calendar.JANUARY, 1),
+        periodStartDate = periodStartDate,
         currentPeriodStartDate = currentPeriodStartDate,
         isActive = true,
         repeat = repeat,
@@ -419,17 +507,30 @@ class AdjustBudgetSpendingUseCaseTest {
         dailyAverage = 0.0
     )
 
-    private fun date(
-        year: Int,
-        month: Int,
-        day: Int
-    ): Date = Calendar.getInstance().apply {
-        clear()
-        set(year, month, day, 0, 0, 0)
-    }.time
+    private fun Date.startOfMonth(): Date =
+        DateUtils.withCalendar(this) {
+            set(Calendar.DAY_OF_MONTH, 1)
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+            time
+        }
 
-    private companion object {
-        const val CATEGORY_ID = 10
-        const val SUBCATEGORY_ID = 20
+    private fun Date.addMonths(months: Int): Date =
+        DateUtils.withCalendar(this) {
+            add(Calendar.MONTH, months)
+            time
+        }
+
+    private fun Date.addDays(days: Int): Date =
+        DateUtils.withCalendar(this) {
+            add(Calendar.DAY_OF_MONTH, days)
+            time
+        }
+
+    companion object {
+        private const val CATEGORY_ID = 10
+        private const val SUBCATEGORY_ID = 20
     }
 }
