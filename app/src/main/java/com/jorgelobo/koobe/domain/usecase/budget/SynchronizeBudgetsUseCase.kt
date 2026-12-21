@@ -1,6 +1,7 @@
 package com.jorgelobo.koobe.domain.usecase.budget
 
 import com.jorgelobo.koobe.domain.model.budget.Budget
+import com.jorgelobo.koobe.domain.model.budget.BudgetPeriod
 import com.jorgelobo.koobe.domain.model.constants.enums.StartOfWeek
 import com.jorgelobo.koobe.domain.settings.GetUserSettingsUseCase
 import com.jorgelobo.koobe.domain.usecase.budget.period.GetBudgetOccurrenceUseCase
@@ -24,6 +25,7 @@ class SynchronizeBudgetsUseCase @Inject constructor(
     private val updateBudget: UpdateBudgetUseCase,
     private val getBudgetPeriod: GetBudgetPeriodUseCase,
     private val getBudgetOccurrence: GetBudgetOccurrenceUseCase,
+    private val calculateBudgetMetrics: CalculateBudgetMetricsUseCase,
     private val getUserSettings: GetUserSettingsUseCase
 ) {
 
@@ -42,46 +44,59 @@ class SynchronizeBudgetsUseCase @Inject constructor(
                 return@forEach
             }
 
-            if (budget.repeat) {
+            val (updatedBudget, period) = if (budget.repeat) {
                 synchronizeRecurringBudget(
                     budget = budget,
                     currentDate = currentDate,
                     startOfWeek = startOfWeek
                 )
             } else {
-                synchronizeNonRecurringBudget(
+                val result = synchronizeNonRecurringBudget(
                     budget = budget,
                     currentDate = currentDate,
                     startOfWeek = startOfWeek
                 )
+
+                if (result == null) return@forEach
+                result
             }
+
+            val budgetWithMetrics = calculateBudgetMetrics(
+                budget = updatedBudget,
+                period = period,
+                currentDate = currentDate
+            )
+
+            updateBudget(budgetWithMetrics)
         }
     }
 
     /**
      * Resets accumulated spending and projections when a recurring budget enters a new occurrence.
      */
-    private suspend fun synchronizeRecurringBudget(
+    private fun synchronizeRecurringBudget(
         budget: Budget,
         currentDate: Date,
         startOfWeek: StartOfWeek
-    ) {
+    ): Pair<Budget, BudgetPeriod> {
         val occurrence = getBudgetOccurrence(
             budget = budget,
             date = currentDate,
             startOfWeek = startOfWeek
         )
 
-        if (occurrence.startDate != budget.currentPeriodStartDate) {
-            updateBudget(
-                budget.copy(
-                    currentPeriodStartDate = occurrence.startDate,
-                    spentAmount = 0.0,
-                    dailyAverage = 0.0,
-                    projectedAmount = 0.0
-                )
+        val updatedBudget = if (occurrence.startDate != budget.currentPeriodStartDate) {
+            budget.copy(
+                currentPeriodStartDate = occurrence.startDate,
+                spentAmount = 0.0,
+                dailyAverage = 0.0,
+                projectedAmount = 0.0
             )
+        } else {
+            budget
         }
+
+        return updatedBudget to occurrence
     }
 
     /**
@@ -91,7 +106,7 @@ class SynchronizeBudgetsUseCase @Inject constructor(
         budget: Budget,
         currentDate: Date,
         startOfWeek: StartOfWeek
-    ) {
+    ): Pair<Budget, BudgetPeriod>? {
         val period = getBudgetPeriod(
             date = budget.periodStartDate,
             periodType = budget.period,
@@ -100,6 +115,9 @@ class SynchronizeBudgetsUseCase @Inject constructor(
 
         if (!currentDate.before(period.endDate)) {
             deleteBudget(budget)
+            return null
         }
+
+        return budget to period
     }
 }
