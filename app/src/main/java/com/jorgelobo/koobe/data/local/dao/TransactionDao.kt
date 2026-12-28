@@ -87,4 +87,41 @@ interface TransactionDao {
         newSubcategoryId: Int,
         newCategoryId: Int
     )
+
+    @Query(
+        """
+        SELECT * FROM transactions
+        WHERE subcategoryId = :subcategoryId
+        AND date >= :startDate
+        AND date < :endDate
+        ORDER BY date DESC
+    """
+    )
+    suspend fun getBySubcategoryIdAndDateRange(
+        subcategoryId: Int,
+        startDate: Long,
+        endDate: Long
+    ): List<TransactionEntity>
+
+    @Query(
+        """
+        SELECT * FROM transactions
+        WHERE subcategoryId = :subcategoryId
+        ORDER BY date DESC
+        """
+    )
+    suspend fun getBySubcategoryIdOnce(
+        subcategoryId: Int
+    ): List<TransactionEntity>
+
+    @Query(
+        """
+        SELECT * FROM transactions
+        WHERE categoryId = :categoryId
+        ORDER BY date DESC
+        """
+    )
+    suspend fun getByCategoryId(
+        categoryId: Int
+    ): List<TransactionEntity>
 }

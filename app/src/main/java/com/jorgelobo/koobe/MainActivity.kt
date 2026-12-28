@@ -33,6 +33,8 @@ class MainActivity : ComponentActivity() {
 
     private val appViewModel: AppViewModel by viewModels()
 
+    private var hasResumedOnce = false
+
     @Inject
     lateinit var getUserSettingsUseCase: GetUserSettingsUseCase
 
@@ -51,6 +53,16 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             Koobe(appViewModel)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+
+        if (hasResumedOnce) {
+            appViewModel.synchronizeBudgets()
+        } else {
+            hasResumedOnce = true
         }
     }
 }

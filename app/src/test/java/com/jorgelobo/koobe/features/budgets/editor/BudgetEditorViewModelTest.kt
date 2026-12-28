@@ -532,6 +532,7 @@ class BudgetEditorViewModelTest {
 
     private fun fakeBudget(
         periodStartDate: Date = DateUtils.currentDate,
+        currentPeriodStartDate: Date = DateUtils.currentDate,
         isActive: Boolean = true
     ) = Budget(
         id = 100,
@@ -539,6 +540,7 @@ class BudgetEditorViewModelTest {
         subcategoryId = 10,
         period = PeriodType.MONTHLY,
         periodStartDate = periodStartDate,
+        currentPeriodStartDate = currentPeriodStartDate,
         isActive = isActive,
         repeat = false,
         limitAmount = 100.0,

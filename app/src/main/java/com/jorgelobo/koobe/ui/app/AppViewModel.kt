@@ -6,6 +6,7 @@ import com.jorgelobo.koobe.domain.model.constants.enums.ThemeOption
 import com.jorgelobo.koobe.domain.settings.GetUserSettingsUseCase
 import com.jorgelobo.koobe.domain.settings.SetThemeOptionUseCase
 import com.jorgelobo.koobe.domain.usecase.app.AppStartUseCase
+import com.jorgelobo.koobe.domain.usecase.budget.SynchronizeBudgetsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -28,7 +29,8 @@ import javax.inject.Inject
 class AppViewModel @Inject constructor(
     private val appStartUseCase: AppStartUseCase,
     private val getUserSettingsUseCase: GetUserSettingsUseCase,
-    private val setThemeOptionUseCase: SetThemeOptionUseCase
+    private val setThemeOptionUseCase: SetThemeOptionUseCase,
+    private val synchronizeBudgetsUseCase: SynchronizeBudgetsUseCase
 ) : ViewModel() {
 
     private val _isInitializing = MutableStateFlow(true)
@@ -80,5 +82,14 @@ class AppViewModel @Inject constructor(
      */
     fun clearScheduledShortcutsExecuted() {
         _scheduledShortcutsExecuted.value = 0
+    }
+
+    /**
+     * Synchronizes budget metrics when the application returns to the foreground.
+     */
+    fun synchronizeBudgets() {
+        viewModelScope.launch {
+            synchronizeBudgetsUseCase()
+        }
     }
 }

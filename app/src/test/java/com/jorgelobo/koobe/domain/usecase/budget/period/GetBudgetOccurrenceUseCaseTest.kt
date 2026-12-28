@@ -99,19 +99,98 @@ class GetBudgetOccurrenceUseCaseTest {
     }
 
     @Test
-    fun `throw exception when calculated period starts before budget start`() {
+    fun `get first partial monthly occurrence`() {
+        val budget = fakeBudget(
+            repeat = true,
+            period = PeriodType.MONTHLY,
+            periodStartDate = createDate(2026, Calendar.MARCH, 15)
+        )
+
+        val result = useCase(
+            budget = budget,
+            date = createDate(2026, Calendar.MARCH, 20),
+            startOfWeek = StartOfWeek.MONDAY
+        )
+
+        assertEquals(
+            createDate(2026, Calendar.MARCH, 15),
+            result.startDate
+        )
+        assertEquals(
+            createDate(2026, Calendar.APRIL, 1),
+            result.endDate
+        )
+    }
+
+    @Test
+    fun `get next monthly occurrence after partial first occurrence`() {
+        val budget = fakeBudget(
+            repeat = true,
+            period = PeriodType.MONTHLY,
+            periodStartDate = createDate(2026, Calendar.MARCH, 15)
+        )
+
+        val result = useCase(
+            budget = budget,
+            date = createDate(2026, Calendar.APRIL, 10),
+            startOfWeek = StartOfWeek.MONDAY
+        )
+
+        assertEquals(
+            createDate(2026, Calendar.APRIL, 1),
+            result.startDate
+        )
+        assertEquals(
+            createDate(2026, Calendar.MAY, 1),
+            result.endDate
+        )
+    }
+
+    @Test
+    fun `get first partial weekly occurrence starting on monday`() {
         val budget = fakeBudget(
             repeat = true,
             period = PeriodType.WEEKLY,
             periodStartDate = createDate(2026, Calendar.NOVEMBER, 10)
         )
 
-        assertThrows(IllegalArgumentException::class.java) {
-            useCase(
-                budget = budget,
-                date = createDate(2026, Calendar.NOVEMBER, 11),
-                startOfWeek = StartOfWeek.MONDAY
-            )
-        }
+        val result = useCase(
+            budget = budget,
+            date = createDate(2026, Calendar.NOVEMBER, 11),
+            startOfWeek = StartOfWeek.MONDAY
+        )
+
+        assertEquals(
+            createDate(2026, Calendar.NOVEMBER, 10),
+            result.startDate
+        )
+        assertEquals(
+            createDate(2026, Calendar.NOVEMBER, 16),
+            result.endDate
+        )
+    }
+
+    @Test
+    fun `get first partial weekly occurrence starting on sunday`() {
+        val budget = fakeBudget(
+            repeat = true,
+            period = PeriodType.WEEKLY,
+            periodStartDate = createDate(2026, Calendar.NOVEMBER, 10)
+        )
+
+        val result = useCase(
+            budget = budget,
+            date = createDate(2026, Calendar.NOVEMBER, 11),
+            startOfWeek = StartOfWeek.SUNDAY
+        )
+
+        assertEquals(
+            createDate(2026, Calendar.NOVEMBER, 10),
+            result.startDate
+        )
+        assertEquals(
+            createDate(2026, Calendar.NOVEMBER, 15),
+            result.endDate
+        )
     }
 }

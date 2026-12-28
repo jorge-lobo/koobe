@@ -408,12 +408,18 @@ class BudgetEditorViewModel @Inject constructor(
         val isEditMode = config is BudgetEditorConfig.Edit
         val existingBudget = state.budget
         val periodChanged = isEditMode && existingBudget.period != state.period
-        val periodStartDate = if (!isEditMode || periodChanged) {
+        val currentPeriodStartDate = if (!isEditMode || periodChanged) {
             getBudgetPeriod(
                 date = DateUtils.currentDate,
                 periodType = state.period,
                 startOfWeek = startOfWeek
             ).startDate
+        } else {
+            existingBudget.currentPeriodStartDate
+        }
+
+        val periodStartDate = if (!isEditMode || periodChanged) {
+            currentPeriodStartDate
         } else {
             existingBudget.periodStartDate
         }
@@ -424,6 +430,7 @@ class BudgetEditorViewModel @Inject constructor(
             subcategoryId = state.subcategory.id,
             period = state.period,
             periodStartDate = periodStartDate,
+            currentPeriodStartDate = currentPeriodStartDate,
             isActive = !isEditMode || existingBudget.isActive,
             repeat = state.isRepeat,
             limitAmount = state.limitAmount,

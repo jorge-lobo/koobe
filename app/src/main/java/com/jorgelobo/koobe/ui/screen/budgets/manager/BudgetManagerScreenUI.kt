@@ -73,13 +73,15 @@ private fun PreviewBudgetManagerScreenUI() {
 }
 
 fun previewBudgetManagerUiState(): BudgetManagerUiState {
+    val currentDate = DateUtils.currentDate
 
     val budget1 = Budget(
         id = 1,
         categoryId = 1,
         subcategoryId = 1,
         period = PeriodType.WEEKLY,
-        periodStartDate = DateUtils.currentDate,
+        periodStartDate = currentDate,
+        currentPeriodStartDate = currentDate,
         isActive = true,
         repeat = false,
         limitAmount = 70.0,
@@ -93,7 +95,8 @@ fun previewBudgetManagerUiState(): BudgetManagerUiState {
         categoryId = 2,
         subcategoryId = 2,
         period = PeriodType.WEEKLY,
-        periodStartDate = DateUtils.currentDate,
+        periodStartDate = currentDate,
+        currentPeriodStartDate = currentDate,
         isActive = true,
         repeat = false,
         limitAmount = 150.0,

@@ -48,4 +48,7 @@ class BudgetRepositoryImpl @Inject constructor(
     override suspend fun deleteBudget(budget: Budget) {
         dao.delete(budget.toEntity())
     }
+
+    override suspend fun getBudgetsBySubcategoryIdOnce(subcategoryId: Int): List<Budget> =
+        dao.getBySubcategoryIdOnce(subcategoryId).map { it.toDomain() }
 }
