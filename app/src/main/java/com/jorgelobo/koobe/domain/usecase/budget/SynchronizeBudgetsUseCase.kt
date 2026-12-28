@@ -111,7 +111,11 @@ class SynchronizeBudgetsUseCase @Inject constructor(
             date = budget.periodStartDate,
             periodType = budget.period,
             startOfWeek = startOfWeek
-        )
+        ).let { period ->
+            period.copy(
+                startDate = maxOf(period.startDate, budget.periodStartDate)
+            )
+        }
 
         if (!currentDate.before(period.endDate)) {
             deleteBudget(budget)
