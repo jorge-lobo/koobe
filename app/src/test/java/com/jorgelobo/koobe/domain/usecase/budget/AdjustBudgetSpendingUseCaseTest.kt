@@ -15,7 +15,6 @@ import com.jorgelobo.koobe.domain.repository.BudgetRepository
 import com.jorgelobo.koobe.domain.settings.GetUserSettingsUseCase
 import com.jorgelobo.koobe.domain.usecase.budget.period.GetBudgetOccurrenceUseCase
 import com.jorgelobo.koobe.domain.usecase.budget.period.GetBudgetPeriodUseCase
-import com.jorgelobo.koobe.domain.usecase.budget.period.IsBudgetActiveUseCase
 import com.jorgelobo.koobe.utils.date.DateUtils
 import io.mockk.Runs
 import io.mockk.coEvery
@@ -35,7 +34,7 @@ class AdjustBudgetSpendingUseCaseTest {
 
     private val budgetRepository = mockk<BudgetRepository>()
     private val updateBudget = mockk<UpdateBudgetUseCase>()
-    private val isBudgetActive = mockk<IsBudgetActiveUseCase>()
+    private val isTransactionEligibleForBudget = mockk<IsTransactionEligibleForBudgetUseCase>()
     private val getBudgetOccurrence = mockk<GetBudgetOccurrenceUseCase>()
     private val getBudgetPeriod = mockk<GetBudgetPeriodUseCase>()
     private val calculateBudgetMetrics = mockk<CalculateBudgetMetricsUseCase>()
@@ -63,7 +62,7 @@ class AdjustBudgetSpendingUseCaseTest {
         useCase = AdjustBudgetSpendingUseCase(
             budgetRepository = budgetRepository,
             updateBudget = updateBudget,
-            isBudgetActive = isBudgetActive,
+            isTransactionEligibleForBudget = isTransactionEligibleForBudget,
             getBudgetOccurrence = getBudgetOccurrence,
             getBudgetPeriod = getBudgetPeriod,
             calculateBudgetMetrics = calculateBudgetMetrics,
@@ -75,7 +74,7 @@ class AdjustBudgetSpendingUseCaseTest {
         } returns flowOf(userSettings)
 
         every {
-            isBudgetActive(any(), any(), any())
+            isTransactionEligibleForBudget(any(), any(), any())
         } returns true
 
         every {
@@ -205,7 +204,11 @@ class AdjustBudgetSpendingUseCaseTest {
         } returns listOf(budget)
 
         every {
-            isBudgetActive(budget, transaction.date, userSettings.startOfWeek)
+            isTransactionEligibleForBudget(
+                budget,
+                transaction,
+                userSettings.startOfWeek
+            )
         } returns false
 
         useCase(newTransaction = transaction)
@@ -224,32 +227,19 @@ class AdjustBudgetSpendingUseCaseTest {
                 currentPeriodStartDate = currentPeriodStart
             )
 
-            val previousOccurrence = BudgetPeriod(
-                startDate = previousPeriodStart,
-                endDate = currentPeriodStart
-            )
-
             coEvery {
                 budgetRepository.getBudgetsBySubcategoryIdOnce(SUBCATEGORY_ID)
             } returns listOf(budget)
 
             every {
-                getBudgetOccurrence(
+                isTransactionEligibleForBudget(
                     budget,
-                    transaction.date,
+                    transaction,
                     userSettings.startOfWeek
                 )
-            } returns previousOccurrence
+            } returns false
 
             useCase(newTransaction = transaction)
-
-            coVerify(exactly = 1) {
-                getBudgetOccurrence(
-                    budget,
-                    transaction.date,
-                    userSettings.startOfWeek
-                )
-            }
 
             coVerify(exactly = 0) {
                 updateBudget(any())
@@ -259,6 +249,8 @@ class AdjustBudgetSpendingUseCaseTest {
     @Test
     fun `should update recurring budget when transaction belongs to current occurrence`() =
         runTest {
+            val startOfWeek = userSettings.startOfWeek
+
             val transaction = transaction(amount = 20.0)
 
             val budget = budget(
@@ -282,7 +274,7 @@ class AdjustBudgetSpendingUseCaseTest {
                 getBudgetOccurrence(
                     budget,
                     transaction.date,
-                    userSettings.startOfWeek
+                    startOfWeek
                 )
             } returns currentOccurrence
 
@@ -290,7 +282,7 @@ class AdjustBudgetSpendingUseCaseTest {
                 getBudgetOccurrence(
                     budget,
                     match { DateUtils.isSameDay(it, currentDate) },
-                    userSettings.startOfWeek
+                    startOfWeek
                 )
             } returns currentOccurrence
 
@@ -298,7 +290,7 @@ class AdjustBudgetSpendingUseCaseTest {
                 getBudgetOccurrence(
                     updatedBudget,
                     match { DateUtils.isSameDay(it, currentDate) },
-                    userSettings.startOfWeek
+                    startOfWeek
                 )
             } returns currentOccurrence
 

@@ -9,7 +9,6 @@ import com.jorgelobo.koobe.domain.repository.BudgetRepository
 import com.jorgelobo.koobe.domain.settings.GetUserSettingsUseCase
 import com.jorgelobo.koobe.domain.usecase.budget.period.GetBudgetOccurrenceUseCase
 import com.jorgelobo.koobe.domain.usecase.budget.period.GetBudgetPeriodUseCase
-import com.jorgelobo.koobe.domain.usecase.budget.period.IsBudgetActiveUseCase
 import com.jorgelobo.koobe.utils.date.DateUtils
 import kotlinx.coroutines.flow.first
 import java.util.Date
@@ -18,29 +17,32 @@ import javax.inject.Inject
 /**
  * Reconciles budget spending and progress metrics based on transaction changes.
  *
- * Reverses the previous transaction contribution and applies the new one, updating each
- * affected budget only once.
+ * Reverses the previous transaction contribution and applies the new one, updating each affected
+ * budget only once.
  *
  * Only expense transactions associated with a subcategory contribute to budget spending.
  * All adjustments respect budget activity and recurring period eligibility.
  *
- * Recalculates daily average and projected spending for budgets within their current period.
+ * Recalculates spending metrics only for budgets within their current period.
  */
 class AdjustBudgetSpendingUseCase @Inject constructor(
     private val budgetRepository: BudgetRepository,
     private val updateBudget: UpdateBudgetUseCase,
-    private val isBudgetActive: IsBudgetActiveUseCase,
     private val getBudgetOccurrence: GetBudgetOccurrenceUseCase,
     private val getBudgetPeriod: GetBudgetPeriodUseCase,
     private val calculateBudgetMetrics: CalculateBudgetMetricsUseCase,
-    private val getUserSettings: GetUserSettingsUseCase
+    private val getUserSettings: GetUserSettingsUseCase,
+    private val isTransactionEligibleForBudget: IsTransactionEligibleForBudgetUseCase
 ) {
 
     /**
      * Reconciles budget spending and recalculates progress metrics after a transaction change.
      *
-     * The previous transaction contribution is reversed and the new transaction contribution
-     * is applied. Each affected budget is updated only once.
+     * Reverses the previous transaction contribution and applies the new one, aggregating
+     * adjustments to ensure each affected budget is updated only once.
+     *
+     * Recalculates daily average and projected spending when the budget is within its
+     * current period.
      */
     suspend operator fun invoke(
         previousTransaction: Transaction? = null,
@@ -82,7 +84,7 @@ class AdjustBudgetSpendingUseCase @Inject constructor(
             val eligibleBudgets = budgetsBySubcategoryId[subcategoryId]
                 .orEmpty()
                 .filter { budget ->
-                    isBudgetEligibleForTransaction(
+                    isTransactionEligibleForBudget(
                         budget = budget,
                         transaction = transaction,
                         startOfWeek = startOfWeek
@@ -125,7 +127,13 @@ class AdjustBudgetSpendingUseCase @Inject constructor(
     }
 
     /**
-     * Returns the current period when the budget is within its configured period.
+     * Returns the current budget period if the budget is within its configured period.
+     *
+     * For recurring budgets, only returns the occurrence matching the budget's current period.
+     * For non-recurring budgets, respects the configured start date.
+     *
+     * Returns null if the budget has not started, its current occurrence is outdated, or the
+     * current date falls outside the period boundaries.
      */
     private fun getCurrentBudgetPeriod(
         budget: Budget,
@@ -145,7 +153,11 @@ class AdjustBudgetSpendingUseCase @Inject constructor(
                 date = budget.periodStartDate,
                 periodType = budget.period,
                 startOfWeek = startOfWeek
-            )
+            ).let { period ->
+                period.copy(
+                    startDate = maxOf(period.startDate, budget.periodStartDate)
+                )
+            }
         }
 
         if (budget.repeat && period.startDate != budget.currentPeriodStartDate) {
@@ -155,36 +167,6 @@ class AdjustBudgetSpendingUseCase @Inject constructor(
         return period.takeIf {
             !currentDate.before(it.startDate) && currentDate.before(it.endDate)
         }
-    }
-
-    /**
-     * Checks whether a budget can receive a transaction contribution.
-     *
-     * Recurring budgets are eligible only when the transaction belongs to their current occurrence.
-     */
-    private fun isBudgetEligibleForTransaction(
-        budget: Budget,
-        transaction: Transaction,
-        startOfWeek: StartOfWeek
-    ): Boolean {
-        if (!isBudgetActive(
-                budget = budget,
-                date = transaction.date,
-                startOfWeek = startOfWeek
-            )
-        ) {
-            return false
-        }
-
-        if (!budget.repeat) return true
-
-        val occurrence = getBudgetOccurrence(
-            budget = budget,
-            date = transaction.date,
-            startOfWeek = startOfWeek
-        )
-
-        return occurrence.startDate == budget.currentPeriodStartDate
     }
 
     private data class TransactionAdjustment(
