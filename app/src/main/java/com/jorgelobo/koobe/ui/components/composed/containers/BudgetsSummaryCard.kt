@@ -48,7 +48,7 @@ fun BudgetsSummaryCard(
                     .padding(horizontal = Spacing.Small),
                 verticalArrangement = Arrangement.spacedBy(Spacing.Small)
             ) {
-                items(config.items.take(2)) { item ->
+                items(config.items) { item ->
                     BudgetSimpleItem(
                         config = BudgetItemConfig(
                             model = item,
