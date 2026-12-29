@@ -85,7 +85,7 @@ class DashboardViewModel @Inject constructor(
                 } else {
                     null
                 }
-            }
+            }.let(::selectPriorityBudgets)
         }
 
     private val shortcutItemsFlow =
@@ -262,6 +262,22 @@ class DashboardViewModel @Inject constructor(
 
         navigateTo(route)
     }
+
+    private fun selectPriorityBudgets(
+        budgets: List<BudgetUiModel>
+    ): List<BudgetUiModel> =
+        budgets
+            .filter { it.budget.isActive }
+            .sortedByDescending { item ->
+                val budget = item.budget
+
+                if (budget.limitAmount > 0.0) {
+                    budget.projectedAmount / budget.limitAmount
+                } else {
+                    0.0
+                }
+            }
+            .take(2)
 
     private fun navigateTo(route: String) {
         emitEvent(DashboardEvent.NavigateTo(route))
